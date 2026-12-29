@@ -2,6 +2,20 @@
 
 Start with the [installation and design example](README.md#how-to-use-controlmind). The following snippets reuse its plant and targets.
 
+## Balance PID objectives
+
+```python
+weights = ctrlai.Objectives(error=1, settling=.05, overshoot=.2, noise_gain=.001)
+pid = ctrlai.tune(plant, "PID", targets, objectives=weights, budget=24)
+print(len(pid.pareto), "non-dominated candidates")
+if pid.best:
+    print(pid.best.controller, pid.best.score)
+```
+
+PID adds integral action and a filtered derivative. The search varies proportional gain, integral frequency and derivative frequency. The filter pole magnitude is ten times the derivative frequency. Phase margin and overshoot remain hard limits. For all tuned families, the weighted score combines absolute step error, settling seconds times the smallest plant pole magnitude, fractional overshoot and high-frequency controller gain times plant DC gain. The last term estimates noise amplification at high frequencies. It does not model a sensor spectrum.
+
+Default weights are 1, 0.05, 0 and 0 respectively. Inspect `pareto` for passing trials where improving one of these four metrics would worsen another among the sampled candidates. The budget limits the search, so there is no global optimality guarantee.
+
 ## Tune PI and filtered PD
 
 ```python

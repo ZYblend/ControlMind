@@ -1,3 +1,7 @@
+# ControlMind v0.5.0
+
+Tune filtered PID controllers and set your priorities with `ctrlai.Objectives`. Compare passing designs on tracking error, settling time, overshoot and high-frequency noise gain using `run.pareto`.
+
 # ControlMind v0.4.0
 
 Use `ctrlai.tune()` to search PI and filtered PD parameters. Inspect the returned controller, trial history and sampled settling time. Existing proportional searches remain available through `ctrlai.design()`.

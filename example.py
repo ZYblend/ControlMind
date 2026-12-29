@@ -14,3 +14,8 @@ for kind in ("PI", "PD"):
     if run.best is not None:
         print(run.best.controller, run.best.metrics)
         closed = ct.feedback(plant * run.best.controller)
+weights = ctrlai.Objectives(error=1, settling=.05, overshoot=.2, noise_gain=.001)
+pid = ctrlai.tune(plant, "PID", targets, objectives=weights, budget=24)
+print(len(pid.pareto), "non-dominated candidates")
+if pid.best:
+    print(pid.best.controller, pid.best.score)

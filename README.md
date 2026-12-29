@@ -2,18 +2,19 @@
 
 Tune a controller for a continuous-time SISO plant and inspect the closed-loop results. The Python interface runs locally on a CPU. The package includes the weights needed for offline inference.
 
-## Architecture · v0.4.0
+## Architecture · v0.5.0
 
-Use `ctrlai.tune()` to search PI and filtered PD parameters. Inspect the returned controller, trial history and sampled settling time. Existing proportional searches remain available through `ctrlai.design()`.
+Tune filtered PID controllers and set your priorities with `ctrlai.Objectives`. Compare passing designs on tracking error, settling time, overshoot and high-frequency noise gain using `run.pareto`.
 
 ```mermaid
 flowchart TD
-A["Plant and requirements"] --> B["Choose PI or filtered PD"]
-    B --> C["Set gain scale from P model or DC gain"]
-    C --> D["Sample gain and frequency pairs"]
-    D --> E["Check stability, phase margin and overshoot"]
-    E --> F["Rank passing designs by tracking error and settling time"]
-    F --> G["Return controller and trial history"]
+A["Plant, controller family and targets"] --> B["Sample gains and frequencies"]
+    B --> C["Check stability, phase margin and overshoot"]
+    C --> D["Passing designs"]
+    D --> E["Weighted score with user priorities"]
+    D --> F["Non-dominated trade-offs"]
+    E --> G["Best controller and all trials"]
+    F --> G
 ```
 
 [Usage guide](HOW_TO_USE.md) · [Release notes](CHANGELOG.md)
@@ -23,7 +24,7 @@ A["Plant and requirements"] --> B["Choose PI or filtered PD"]
 Install with Python 3.10 or newer and Git in a virtual environment.
 
 ```sh
-python -m pip install --upgrade git+https://github.com/ZYblend/ControlMind.git@v0.4.0
+python -m pip install --upgrade git+https://github.com/ZYblend/ControlMind.git@v0.5.0
 ```
 
 Set a minimum phase margin of 50° and allow 10% overshoot. Ask ControlMind to evaluate up to five gains.
