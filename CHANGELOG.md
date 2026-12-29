@@ -1,3 +1,7 @@
+## Active experiment planning · v1.3.0
+
+Compare competing models, choose an informative frequency and update model weights from measured complex responses. Planning runs offline and never commands hardware.
+
 ## Tracking diagnostics · v1.2.0
 
 Inspect evidence for tracking peaks, narrowband error, offsets, limited excitation and actuator limits. Each finding includes alternative explanations and a follow-up check.

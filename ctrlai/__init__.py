@@ -38,3 +38,4 @@ from .strategy import prioritize, Strategy
 from .autonomy import automatic, Plan
 from .measurements import analyze, Spectrum
 from .diagnostics import diagnose, Finding, Diagnosis
+from .experiments import plan_experiment, Experiment

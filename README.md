@@ -1,16 +1,24 @@
 # ControlMind
 
-Tune a controller for a continuous-time SISO plant and inspect the closed-loop results. The Python interface runs locally on a CPU. The package includes the weights needed for offline inference.
+Design a controller, analyze measured signals or plan the next frequency measurement for a continuous-time SISO system. The Python interface runs locally on a CPU. The package includes the weights needed for offline inference.
 
-## Architecture · v1.2.0
+## Architecture · v1.3.0
 
-Inspect evidence for tracking peaks, narrowband error, offsets, limited excitation and actuator limits. Each finding includes alternative explanations and a follow-up check.
+Compare competing models, choose an informative frequency and update model weights from measured complex responses. Planning runs offline and never commands hardware.
 
 ```mermaid
 flowchart TD
-    A["Reference, output and optional actuator record"] --> B["Response estimate and error spectrum"]
-    B --> C["Quality checks and pattern detection"]
-    C --> D["Evidence, possible causes and next checks"]
+    A["Model or measured data"] --> B["encode · masked system representation"]
+    B --> C["prioritize · classical controller suggestions"]
+    C -->|With a plant model| D["automatic · design, verify and refine"]
+    A --> E["analyze · frequency response and quality"]
+    E --> F["diagnose · tracking evidence and hypotheses"]
+    F -->|Optional report| G["plan_experiment · compare supplied models"]
+    H["Candidate models, costs and noise"] --> G
+    G --> I{"Decision"}
+    I -->|Measure| J["Review and obtain a complex response"]
+    J -->|Update observations| G
+    I -->|Stop or abstain| K["Review evidence and model assumptions"]
 ```
 
 [Examples and limits](HOW_TO_USE.md) · [Release history](CHANGELOG.md)
@@ -44,7 +52,7 @@ The optimizer proposes parameters. The feedback loop determines stability margin
 Install with Python 3.10 or newer and Git in a virtual environment.
 
 ```sh
-python -m pip install --upgrade git+https://github.com/ZYblend/ControlMind.git@v1.2.0
+python -m pip install --upgrade git+https://github.com/ZYblend/ControlMind.git@v1.3.0
 ```
 
 ## Design and inspect a controller

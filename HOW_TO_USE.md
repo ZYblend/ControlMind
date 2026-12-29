@@ -1,5 +1,24 @@
 # How to use ControlMind
 
+## Active experiment planning · v1.3.0
+
+```python
+import control as ct
+import ctrlai
+models = {"slow": ct.tf([1],[2,1]), "fast": ct.tf([1],[.5,1])}
+grid = [.01, 1., 100.]  # rad/s
+plan = ctrlai.plan_experiment(models, grid, noise=.05)
+if plan.action == "measure":
+    w = plan.omega
+    measured = models["slow"](1j*w)  # synthetic observation
+    updated = ctrlai.plan_experiment(models, grid, noise=.05, observations=[(w, measured)])
+    print(w, updated.action, updated.weights)
+```
+
+Provide at least two continuous SISO models for the same measured path. Supply approved candidate frequencies, optional positive costs and prior weights. Each call uses the full observation history. The planner prefers large posterior variance of the complex response divided by noise variance and cost. It assumes independent Gaussian errors with the specified standard deviation per real and imaginary component. A high posterior weight only compares supplied hypotheses.
+
+Pass a diagnose result as report to check Nyquist limits and hold on flagged actuator demand. The planner can stop at a posterior threshold, abstain when no useful frequencies remain, or request model review if all predictions miss an observation by over five noise scales. It does not choose safe excitation amplitudes, operate sensors or authorize a hardware test.
+
 ## Tracking diagnostics · v1.2.0
 
 ```python
