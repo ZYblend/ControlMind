@@ -24,7 +24,7 @@ def correction(x, weights):
     return (h @ weights["v"] + weights["c"]).item()
 
 
-def search(plant, req, budget, learned):
+def search(plant, req, budget, learned, evaluate=None):
     base = features(plant, req)
     if base is None:
         return None
@@ -37,7 +37,7 @@ def search(plant, req, budget, learned):
     trials = []
     passed = False
     for _ in range(budget):
-        trial = assess(plant, float(np.exp(pos) / dc), req)
+        trial = (evaluate or assess)(plant, float(np.exp(pos) / dc), req)
         trials.append(trial)
         # On this family use pass/fail as a heuristic bracket, never a proof.
         if trial.issues:

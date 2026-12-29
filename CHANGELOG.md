@@ -1,3 +1,9 @@
+# ControlMind v0.7.0
+
+Use one design interface for seven classical families plus full-state LQR and LQI. Compose reference feedforward, compare passing candidates and inspect tracking, control effort and disturbance response. Run a separate actuator-loop chirp on the selected design.
+
+The experimental surrogate fits a local model during the search. Specialized P policies and existing call signatures remain available. State feedback requires a continuous SISO state-space model and access to its states.
+
 # ControlMind v0.6.0
 
 Call `ctrlai.recommend()` to rank P, PI, filtered PD, filtered PID, lead, lag and lead-lag controllers under common constraints. Choose a family directly with `ctrlai.tune()` or use `ctrlai.design()` for the specialized P policies.

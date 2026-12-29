@@ -24,14 +24,14 @@ def actions(index, visited):
             if 0 <= index + delta < len(LEVELS) and index + delta not in visited]
 
 
-def search_rl(plant, req, budget):
+def search_rl(plant, req, budget, evaluate=None):
     if features(plant, req) is None:
         return None
     q = np.load(TABLE, allow_pickle=False)
     index = 8
     seen, trials = set(), []
     for _ in range(budget):
-        trial = assess(plant, float(LEVELS[index] / plant.dcgain()), req)
+        trial = (evaluate or assess)(plant, float(LEVELS[index] / plant.dcgain()), req)
         trials.append(trial)
         seen.add(index)
         options = actions(index, seen)

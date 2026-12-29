@@ -1,11 +1,11 @@
+"""ControlMind public API."""
 from dataclasses import dataclass
 
-import numpy as np
-
-from .harness import Assessment, Requirements, assess, validate
-from .policy import propose
-from .sequential import search
-from .rl import search_rl
+from .harness import Assessment, Requirements, assess
+from .tracking import Tracking, tracking
+from .tuning import (tune, Candidate, Tuning, Objectives, recommend,
+                     Recommendation, FAMILIES, STATE_FAMILIES)
+from .chirp import sweep
 
 
 @dataclass(frozen=True)
@@ -15,30 +15,21 @@ class Result:
     trials: tuple[Assessment, ...]
 
 
-def design(plant, requirements=Requirements(), *, policy="grid", budget=21):
-    """Minimize unit-step error among evaluated candidates meeting both limits."""
-    validate(plant)
-    if not isinstance(budget, int) or budget < 1:
-        raise ValueError("Expected a positive integer budget")
-    if policy in ("sequential", "bisection", "rl"):
-        trials = (search_rl(plant, requirements, budget) if policy == "rl"
-                  else search(plant, requirements, budget, learned=policy == "sequential"))
-        if trials is None:
-            return Result("outside_training_scope", None, ())
-    else:
-        dc = float(plant.dcgain())
-        if policy == "grid":
-            gains = np.geomspace(1.01, 100, budget) / dc
-        elif policy == "mlp":
-            seed = propose(plant, requirements)
-            if seed is None:
-                return Result("outside_training_scope", None, ())
-            offsets = [0] + [(-1)**i * ((i+1)//2) for i in range(1, budget)]
-            gains = np.clip(seed * 1.15**np.array(offsets), 1.01/dc, 100/dc)
-        else:
-            raise ValueError("Unknown policy")
-        trials = tuple(assess(plant, k, requirements) for k in dict.fromkeys(map(float, gains)))
-    best = min((a for a in trials if not a.issues), key=lambda a: a.step_error, default=None)
-    return Result("accepted" if best else "no_verified_candidate", best, trials)
-from .tuning import tune, Candidate, Tuning, Objectives
-from .tuning import recommend, Recommendation, FAMILIES
+def design(plant, requirements=Requirements(), *, controller=None, optimizer=None,
+           policy=None, budget=21, objectives=None, feedforward=None, Q=None, R=None):
+    """Specify controller or optimizer for unified Tuning results. Legacy P calls return Result."""
+    legacy = (controller is None and optimizer is None and objectives is None
+              and feedforward is None and Q is None and R is None)
+    if policy is not None and optimizer is not None:
+        raise ValueError("Choose either policy or optimizer")
+    method = policy if policy is not None else optimizer
+    if method is None:
+        method = "grid" if legacy else "auto"
+    weights = Objectives(settling=0) if legacy else (objectives or Objectives())
+    run = tune(plant, "P" if controller is None else controller, requirements,
+               budget=budget, objectives=weights, optimizer=method,
+               feedforward=feedforward, Q=Q, R=R)
+    if not legacy:
+        return run
+    return Result(run.status, run.best.metrics if run.best else None,
+                  tuple(c.metrics for c in run.trials))

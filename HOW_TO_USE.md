@@ -1,6 +1,41 @@
 # How to use ControlMind
 
-Start with the [installation and design example](README.md#how-to-use-controlmind). The following snippets reuse its plant and targets.
+## Choose a controller and optimizer
+
+The examples use `plant`, `model` and `targets` from the [README](README.md#design-and-inspect-a-controller). The design search supports stable minimum-phase strictly proper continuous SISO plants of order 1–4 with positive DC gain.
+
+| Optimizer | Controller | How it chooses trials |
+| --- | --- | --- |
+| `auto` | All | Halton unless a state penalty R is given, then one Riccati solve |
+| `halton` | All | Deterministic space-filling parameter samples |
+| `surrogate` | All | Four initial samples, then a kernel model fitted to observed scores and constraint failures |
+| `riccati` | LQR, LQI | One design using specified costs |
+| `grid`, `mlp`, `bisection`, `sequential`, `rl` | P | Specialized gain proposals |
+
+The surrogate is experimental. It learns only from the current run and saves no weights. Unsupported combinations raise an error. Pass `optimizers={"PI": "surrogate", "P": "grid"}` to customize a comparison containing those families. The older `tune(plant, kind, ...)` and explicit `design(plant, controller=kind, ...)` share the same engine. Use equal budgets when comparing them.
+
+The result exposes `status`, `trials`, `pareto` and `best`. Each trial records the family, controller, metrics, score and feedback loop. Inspect `trial.metrics.issues` for failed checks. Unstable trials can lack a tracking model. Passing trials expose `response.output` and `response.effort` from reference to output and command, plus `disturbance` from additive plant-input disturbance to output. Plot these with `control.step_response`.
+
+## Full-state feedback and feedforward
+
+```python
+import numpy as np
+
+lqr = ctrlai.design(model, targets, controller="LQR", optimizer="riccati",
+                    Q=np.diag([10., 4.]), R=0.2, feedforward="dc")
+lqi = ctrlai.design(model, targets, controller="LQI", budget=12)
+for result in (lqr, lqi):
+    if result.best:
+        print(result.best.response.K, result.best.response.Ki)
+```
+
+State feedback assumes measured states in the supplied coordinates. LQR uses u = −Kx + Fr. LQI adds −Ki z with z integrating reference minus output. The integrator is last in Q. Use positive semidefinite Q and positive scalar R. Sampled searches start from identity Q and unit R unless supplied, then vary diagonal state scaling and scalar effort weight. Each state candidate exposes Q and R. A stable design without measurable crossover fails the margin requirement. A scalar controller noise weight cannot represent multiple state sensors, so leave `noise_gain=0` for these comparisons.
+
+Reference feedforward accepts a scalar, stable proper SISO filter or `"dc"` for nominal equilibrium compensation. LQR defaults to DC compensation. Other families default to zero. Explicit feedforward replaces the default. Use `ctrlai.tracking(plant, feedforward="dc")` for standalone feedforward or pass an existing feedback controller as the second argument. This standalone path checks internal stability without ranking. See [tracking examples](examples/tracking.py).
+
+## Compatibility
+
+Calls using only the original `design(plant, targets, policy=..., budget=...)` parameters still return a gain assessment and minimize step error. Use explicit `controller="P"` for weighted scoring and complete response models. Apply the combined response model whenever feedforward is present.
 
 ## Compare controller families
 
@@ -12,7 +47,7 @@ if choice.best is not None:
     print(choice.best.controller)
 ```
 
-The default comparison evaluates P, PI, PD, PID, LEAD, LAG and LEAD_LAG with the same number of trials per family. Twelve trials each means 84 checks. To narrow the comparison, pass `kinds=("PI", "PID")`. Set `objectives` as in the PID example below. Use `choice.runs["PI"].trials` to inspect all PI attempts, including failures. The ranking contains one passing design per successful family. If no design passes, `choice.best` is `None`.
+For a transfer function the default comparison evaluates P, PI, PD, PID, LEAD, LAG and LEAD_LAG with the same number of trials per family. Twelve trials each means 84 checks. To narrow the comparison, pass `kinds=("PI", "PID")`. Set `objectives` as in the PID example below. Use `choice.runs["PI"].trials` to inspect all PI attempts, including failures. The ranking contains one passing design per successful family. If no design passes, `choice.best` is `None`.
 
 Choose a family yourself with `ctrlai.tune(plant, "LEAD_LAG", targets)`. LEAD puts a zero below its pole and LAG reverses that order. LEAD_LAG cascades both stages. The reported gain is the scale factor. Use the complete transfer function for feedback. The P option here uses the same sampled search and weighted score as the other families. Use `ctrlai.design` for the dedicated P policies.
 
@@ -94,7 +129,7 @@ In the README example, `sequential` starts near 0.679. The next gain of 0.752 ex
 
 | Status | What to do |
 | --- | --- |
-| `accepted` | Inspect `best`. It has the smallest unit-step error among passing trials. |
+| `accepted` | Inspect `best`. Unified calls use weighted scores. Legacy P calls minimize step error. |
 | `outside_training_scope` | The learned policy abstained. Try `policy="grid"` for a supported plant. |
 | `no_verified_candidate` | Inspect `trials` and consider more evaluations. The search cannot establish infeasibility. |
 
@@ -102,7 +137,7 @@ A passing candidate needs stable closed-loop poles, measurable crossover, adequa
 
 ## Check loop gain with a chirp
 
-From the repository root on the main branch, run the [standalone example](examples/chirp_loop.py) with ControlMind v0.6.0 installed.
+From the repository root on the main branch, run the [standalone example](examples/chirp_loop.py) with ControlMind v0.7.0 installed.
 
 ```sh
 python -m examples.chirp_loop
@@ -110,6 +145,8 @@ python -m examples.chirp_loop
 
 The example injects a logarithmic chirp at the reference of a stable unity negative-feedback simulation. With tracking error E = R − Y, estimate loop gain as Y/E at each retained FFT frequency. Using Y/R instead would give the closed-loop response. The example uses a tapered sweep, waits for transients to decay and excludes bins with weak error excitation.
 
-To check another controller, call `sweep(plant * controller, low, high)` with band limits in rad/s. It returns angular frequency, the complex estimate and the analytical loop response. For a scalar P gain use `plant * gain`.
+For a unified candidate, use `candidate.chirp(low, high)`. This isolates the actuator return ratio with the reference path disconnected, including for state feedback. Never interpret Y/E from a combined reference-feedforward simulation as loop gain.
+
+For a classical feedback loop alone, call `ctrlai.sweep(plant * controller, low, high)` with band limits in rad/s. It returns angular frequency, the complex estimate and the analytical loop response. For a scalar P gain use `plant * gain`.
 
 This optional comparison checks numerical consistency on the same model. It cannot establish robustness or validate hardware. Design acceptance continues to use analytical margins and a separate step simulation.

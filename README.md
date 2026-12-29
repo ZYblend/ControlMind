@@ -2,58 +2,68 @@
 
 Tune a controller for a continuous-time SISO plant and inspect the closed-loop results. The Python interface runs locally on a CPU. The package includes the weights needed for offline inference.
 
-## Architecture · v0.6.0
+## Architecture · v0.7.0
 
-Call `ctrlai.recommend()` to rank P, PI, filtered PD, filtered PID, lead, lag and lead-lag controllers under common constraints. Choose a family directly with `ctrlai.tune()` or use `ctrlai.design()` for the specialized P policies.
+Choose the controller independently of the optimizer. The same evaluator checks every design. The recommendation API runs that process across families and compares the passing results.
 
 ```mermaid
 flowchart TD
-    A["Plant and requirements"] --> B{"Engineering task"}
-    B --> C["recommend · compare families"]
-    B --> D["tune · choose one family"]
-    C -->|Equal budget per family| D
-    D --> E["Sample P, PI, PD, PID, lead, lag or lead-lag parameters"]
-    B --> F["design · dedicated P search"]
-    F --> G["Grid, MLP, bisection, sequential or RL"]
-    E --> H["Check closed-loop poles"]
-    G --> H
-    H -->|Stable| I["Loop response L = CG · crossover and phase margin"]
-    I --> J["Closed-loop step · overshoot and settling time"]
-    J --> K{"Passing candidates"}
-    K -->|tune or recommend| M["Weighted objectives and trade-offs"]
-    M --> N["Best per family or ranked families"]
-    K -->|design| O["Lowest steady-state step error"]
-    N -.-> P["Optional example · chirp estimate of loop gain"]
-    O -.-> P
+    A["Plant, targets and priorities"] --> B["design or tune · one family"]
+    A --> C["recommend · compare families"]
+    C --> B
+    B --> D["Feedback · P, PI, PD, PID, lead, lag, lead-lag, LQR or LQI"]
+    D --> E["Optimizer · Halton, surrogate, Riccati or specialized P policy"]
+    E --> F["Build feedback and optional reference feedforward"]
+    F --> G["Check internal stability"]
+    G --> H["Analytical return ratio · crossover and phase margin"]
+    G --> I["Combined step response · tracking and settling"]
+    H --> J["Shared trial metrics and constraint checks"]
+    I --> J
+    J -->|Adaptive search| E
+    J --> K["Score passing trials and rank designs"]
+    K -.-> L["Optional chirp · verify actuator loop with reference path off"]
 ```
 
-The frequency-domain check uses the loop transfer function directly. The [chirp example](HOW_TO_USE.md#check-loop-gain-with-a-chirp) estimates the same response from simulated signals. The step test measures overshoot and settling time. Steady-state error comes from the closed-loop DC gain.
-
-[Usage guide](HOW_TO_USE.md) · [Release notes](CHANGELOG.md)
+The optimizer proposes parameters. The feedback loop determines stability margins. Reference feedforward changes tracking and actuator effort, so inspect the complete response before selecting a design.
 
 ## How to use ControlMind
 
 Install with Python 3.10 or newer and Git in a virtual environment.
 
 ```sh
-python -m pip install --upgrade git+https://github.com/ZYblend/ControlMind.git@v0.6.0
+python -m pip install --upgrade git+https://github.com/ZYblend/ControlMind.git@v0.7.0
 ```
 
-## Compare controller families
+## Design and inspect a controller
 
 ```python
 import control as ct
 import ctrlai
 
 plant = ct.tf([10], [1, 7, 10, 2])
-result = ctrlai.recommend(plant, budget_per_kind=12)
-for design in result.ranked:
-    print(design.kind, design.score)
-if result.best is not None:
-    print(result.best.controller)
+targets = ctrlai.Requirements(min_phase_deg=50, max_overshoot=0.10)
+run = ctrlai.design(plant, targets, controller="PI", optimizer="surrogate", budget=12)
+print(run.status)
+if run.best is not None:
+    print(run.best.metrics)
+    time, output = ct.step_response(run.best.response.output)
 ```
 
-The default limits are 50° minimum phase margin and 10% maximum overshoot. Each family gets 12 trials in this example. Lower scores are better. Only passing families appear in the ranking.
+## Compare feedback families with feedforward
+
+```python
+model = ct.ss([[0, 1], [-2, -1]], [[0], [1]], [[1, 0]], [[0]])
+choice = ctrlai.recommend(model, targets, feedforward="dc", budget_per_kind=6)
+for candidate in choice.ranked:
+    print(candidate.kind, candidate.score)
+if choice.best is not None:
+    best = choice.best
+    wc = best.metrics.crossover_rad_s
+    frequency, estimated, analytical = best.chirp(wc / 4, 4 * wc)
+    time, command = ct.step_response(best.response.effort)
+```
+
+The default comparison includes nine families for an explicit state-space model and seven for a transfer function. Only passing candidates appear in the ranking. Lower scores are better. See the [usage guide](HOW_TO_USE.md), [working example](examples/unified.py) and [release notes](CHANGELOG.md).
 
 ## Tune proportional gain
 
@@ -80,6 +90,6 @@ See [How to use](HOW_TO_USE.md) to evaluate an existing gain, compare policies a
 
 ## Scope
 
-ControlMind assumes unity negative feedback and positive controller gains. It checks the nominal model with numerical calculations and sampled simulation. Sampling can miss peaks and slow modes. Validate independently before using any gain on hardware.
+Design search assumes stable minimum-phase strictly proper continuous SISO models of order 1–4 with positive DC gain. State feedback requires access to all states. It checks the nominal model with numerical calculations and sampled simulation. Sampling can miss peaks and slow modes. Validate independently before using any gain on hardware.
 
 [Apache License 2.0](LICENSE)
