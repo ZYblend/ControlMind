@@ -2,32 +2,34 @@
 
 Choose a proportional gain for a continuous-time SISO plant and inspect the closed-loop results. The Python interface runs locally on a CPU. The package includes the weights needed for offline inference.
 
-## Architecture · v0.1.0
+## Architecture · v0.2.0
 
-Use `ctrlai.design()` to search for a proportional gain or `ctrlai.assess()` to check one you already have. Both use the same deterministic checks.
+With `policy="sequential"`, ControlMind uses the results of each closed-loop simulation to choose the next gain. The diagram follows one design run.
 
 ```mermaid
 flowchart TD
-    A["Plant model and design requirements"] --> B["ctrlai.design()"]
-    A --> C["ctrlai.assess() with your gain"]
-    B -->|grid · default| D["Sample gains on a logarithmic grid"]
-    B -->|mlp| E["Neural network suggests a starting gain"]
-    E --> F["Try the starting gain and nearby values"]
-    D --> G["Check each gain for closed-loop stability,<br/>phase margin and step-response overshoot"]
-    F --> G
-    C --> G
-    G -->|design| H["Return all trials and the passing gain<br/>with the lowest steady-state error"]
-    G -->|assess| I["Return metrics and failed checks"]
+    A["Plant, requirements and trial budget"] --> B{"Within model scope?"}
+    B -->|No| C["Return outside_training_scope"]
+    B -->|Yes| D["Initial model proposes a gain"]
+    D --> E["Check closed-loop stability, phase margin<br/>and step-response overshoot"]
+    E --> F["Record the trial and narrow the gain range"]
+    F --> G{"Budget left and range wide enough?"}
+    G -->|Yes| H["Use feedback to predict a gain adjustment"]
+    H --> I["Keep the next gain within the search bounds"]
+    I --> E
+    G -->|No| J["Return all trials and the passing gain<br/>with the lowest steady-state error, if any"]
 ```
 
-The neural network only suggests where to start. The search evaluates up to `budget` gains. If none passes, `result.best` is `None`. The MLP also returns no gain when the problem falls outside its [supported range](HOW_TO_USE.md#compare-the-two-searches).
+If no gain has passed and only one trial remains, the search tries the lower bound. If none passes, `result.best` is `None`. Use `ctrlai.assess()` to run the same checks on a single gain.
+
+The default remains `grid`. [Compare all four policies](HOW_TO_USE.md#compare-search-policies) or read the [v0.2.0 release notes](CHANGELOG.md).
 
 ## How to use ControlMind
 
 Install with Python 3.10 or newer and Git in a virtual environment.
 
 ```sh
-python -m pip install git+https://github.com/ZYblend/ControlMind.git
+python -m pip install --upgrade git+https://github.com/ZYblend/ControlMind.git@v0.2.0
 ```
 
 Set a minimum phase margin of 50° and allow 10% overshoot. Ask ControlMind to evaluate up to five gains.
@@ -38,7 +40,7 @@ import ctrlai
 
 plant = ct.tf([10], [1, 7, 10, 2])
 targets = ctrlai.Requirements(min_phase_deg=50, max_overshoot=0.10)
-result = ctrlai.design(plant, targets, policy="mlp", budget=5)
+result = ctrlai.design(plant, targets, policy="sequential", budget=5)
 
 print(result.status)
 if result.best is not None:
@@ -47,7 +49,7 @@ if result.best is not None:
     time, output = ct.step_response(closed_loop)
 ```
 
-For this plant, expect a gain near **0.679**, phase margin around **78°** and overshoot near **8.9%**. The unit-step tracking error remains about **22.7%**. Overshoot is measured relative to the final output, so satisfying the overshoot limit can still leave a tracking error.
+For this plant, expect a gain near **0.713**, phase margin around **75.9°** and overshoot near **9.8%**. The unit-step tracking error remains about **21.9%**. Overshoot is measured relative to the final output, so satisfying the overshoot limit can still leave a tracking error.
 
 See [How to use](HOW_TO_USE.md) to evaluate an existing gain, compare policies and interpret failures. The [runnable example](example.py) prints every trial.
 

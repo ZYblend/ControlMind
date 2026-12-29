@@ -13,20 +13,28 @@ print(assessment.issues)
 
 A gain of 2 violates both the phase-margin and overshoot limits in this example. Phase is in degrees and crossover frequency is in radians per second. Overshoot and absolute unit-step error are fractions. A missing value means the check could not produce that metric.
 
-## Compare the two searches
+## Compare search policies
 
 ```python
-for policy in ("grid", "mlp"):
+for policy in ("grid", "mlp", "bisection", "sequential"):
     run = ctrlai.design(plant, targets, policy=policy, budget=5)
     print(policy, run.status, run.best)
     for trial in run.trials:
         print(trial.gain, trial.issues or "passed")
 ```
 
-Both searches require a stable, minimum-phase, strictly proper continuous SISO transfer function of order 1–4 with positive DC gain. The budget limits the number of gains evaluated.
+All four policies require a stable, minimum-phase, strictly proper continuous SISO transfer function of order 1–4 with positive DC gain. The budget limits the number of gains evaluated.
 
 - **grid** is the default. It samples DC loop gains geometrically from 1.01 to 100.
-- **mlp** uses the included model to suggest a gain and checks nearby values within the same bounds. Use real poles with a fastest-to-slowest rate ratio up to 100, no zeros, a phase target of 35–75° and an overshoot limit of 0.05–0.30.
+- **mlp** uses the included model to suggest a gain and checks nearby values within the same bounds.
+- **bisection** starts from the same prediction and tests the geometric midpoint of the remaining gain range after each check.
+- **sequential** starts from that prediction and uses a second model to adjust the gain based on the latest measurements and failed checks.
+
+The last three policies share the same input limits. Use real poles with a fastest-to-slowest rate ratio up to 100, no zeros, a phase target of 35–75° and an overshoot limit of 0.05–0.30.
+
+Both adaptive policies narrow the range after each trial. If the last trial arrives without a passing gain, they check the lower bound. They can stop early when the range becomes narrow.
+
+In the README example, `sequential` starts near 0.679. The next gain of 0.752 exceeds the overshoot limit, so the search steps back to 0.710. After five trials it selects approximately 0.713.
 
 ## Interpret the result
 

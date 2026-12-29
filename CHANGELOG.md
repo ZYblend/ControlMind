@@ -1,0 +1,8 @@
+# ControlMind v0.2.0
+
+- Choose `policy="sequential"` to adjust proportional gain using feedback from each trial.
+- Choose `policy="bisection"` to compare midpoint refinement from the same initial prediction.
+- Both policies use the same input limits as `mlp`. The package includes both models for offline CPU use.
+- Existing calls retain the default grid search. The `mlp` policy and `assess()` interface remain available.
+
+See the [usage guide](https://github.com/ZYblend/ControlMind/blob/v0.2.0/HOW_TO_USE.md) for examples and limitations.
