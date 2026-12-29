@@ -1,5 +1,19 @@
 # How to use ControlMind
 
+## Budgeted controller design · v1.0.0
+
+```python
+import control as ct
+import ctrlai
+plant = ct.tf([1], [1, 3, 2])
+plan = ctrlai.automatic(plant, budget=36)
+print(plan.status, plan.evaluations, plan.history)
+if plan.best:
+    print(plan.best.kind, plan.best.metrics)
+```
+
+The budget covers candidate evaluations across the whole run. Small budgets can skip families. Specify kinds to restrict the comparison. A target_score stops at a batch boundary. The planner uses learned classical priorities when in scope and falls back to input order for explicit feedforward or unsupported inputs. State families follow the shortlisted classical families. It refines up to two passing families or distributes remaining trials among failed searches. No verified candidate does not imply infeasibility. See plan.recommendation.runs for the trial records. This is nominal simulation for engineering review only.
+
 ## Learned controller priorities · v0.9.0
 
 ```python

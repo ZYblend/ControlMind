@@ -35,3 +35,4 @@ def design(plant, requirements=Requirements(), *, controller=None, optimizer=Non
                   tuple(c.metrics for c in run.trials))
 from .representation import encode, Representation
 from .strategy import prioritize, Strategy
+from .autonomy import automatic, Plan

@@ -2,17 +2,19 @@
 
 Tune a controller for a continuous-time SISO plant and inspect the closed-loop results. The Python interface runs locally on a CPU. The package includes the weights needed for offline inference.
 
-## Architecture · v0.9.0
+## Architecture · v1.0.0
 
-Use a shared embedding and requirements to shortlist classical families and starting gain factors. Predictions are screening scores. Always check proposed controllers with the design engine.
+Set a total simulation budget. ControlMind prioritizes families, checks candidate designs, and allocates remaining trials to promising families. Inspect the decision history and all rejected trials.
 
 ```mermaid
 flowchart TD
-    A["Model or response data"] --> B["128-value representation"]
-    B --> C["Strategy network"]
-    D["Margin and overshoot targets"] --> C
-    C --> E["Ranked families and gain factors"]
-    E --> F["Design and verify shortlisted candidates"]
+    A["Plant and limits"] --> B["Learned priorities or caller order"]
+    B --> C["Short searches across families"]
+    C --> D["Verify each candidate"]
+    D --> E{"Budget left and target unmet?"}
+    E -->|Yes| F["Refine leading families or retry failed searches"]
+    F --> D
+    E -->|No| G["Best passing design or abstention"]
 ```
 
 [Examples and limits](HOW_TO_USE.md) · [Release history](CHANGELOG.md)
@@ -46,7 +48,7 @@ The optimizer proposes parameters. The feedback loop determines stability margin
 Install with Python 3.10 or newer and Git in a virtual environment.
 
 ```sh
-python -m pip install --upgrade git+https://github.com/ZYblend/ControlMind.git@v0.9.0
+python -m pip install --upgrade git+https://github.com/ZYblend/ControlMind.git@v1.0.0
 ```
 
 ## Design and inspect a controller

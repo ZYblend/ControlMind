@@ -1,3 +1,7 @@
+## Budgeted controller design · v1.0.0
+
+Set a total simulation budget. ControlMind prioritizes families, checks candidate designs, and allocates remaining trials to promising families. Inspect the decision history and all rejected trials.
+
 ## Learned controller priorities · v0.9.0
 
 Use a shared embedding and requirements to shortlist classical families and starting gain factors. Predictions are screening scores. Always check proposed controllers with the design engine.

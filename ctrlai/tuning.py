@@ -128,6 +128,12 @@ def _state_loop(p, response):
 def tune(plant, kind, requirements=Requirements(), *, budget=24, objectives=Objectives(),
          optimizer="auto", feedforward=None, Q=None, R=None):
     """Select a proposal method independently of scoring and tracking."""
+    return _tune(plant, kind, requirements, budget=budget, objectives=objectives,
+                 optimizer=optimizer, feedforward=feedforward, Q=Q, R=R)
+
+
+def _tune(plant, kind, requirements, *, budget, objectives, optimizer="auto",
+          feedforward=None, Q=None, R=None, initial_factor=None, previous=None):
     state = kind in STATE_FAMILIES
     if not state and kind not in FAMILIES:
         raise ValueError(f"Choose one of {FAMILIES + STATE_FAMILIES}")
@@ -147,7 +153,15 @@ def tune(plant, kind, requirements=Requirements(), *, budget=24, objectives=Obje
     p = _transfer(plant)
     validate(p)
     rate = min(abs(p.poles()))
-    trials = []
+    trials = list(previous.trials) if previous else []
+
+    def points(dimensions, count):
+        # The first four surrogate proposals are deterministic. Replay their
+        # coordinates to resume a pilot without repeating its evaluations.
+        offset = len(trials)
+        for i, point in enumerate(proposals(dimensions, count + offset, optimizer, trials)):
+            if i >= offset:
+                yield point
 
     def record(controller, gain, metrics=None, q=None, r=None):
         if state:
@@ -194,7 +208,7 @@ def tune(plant, kind, requirements=Requirements(), *, budget=24, objectives=Obje
         count = 1 if optimizer == "riccati" else budget
         if base.shape != (size, size):
             raise ValueError(f"Expected Q with shape {(size, size)}")
-        for point in proposals(size + 1, count, optimizer, trials):
+        for point in points(size + 1, count):
             scale = np.diag(10**(2 * point[:-1] - 1))
             q = scale @ base @ scale
             r = float(penalty.item() * 10**(4 * point[-1] - 2))
@@ -204,8 +218,11 @@ def tune(plant, kind, requirements=Requirements(), *, budget=24, objectives=Obje
         seed = propose(p, requirements)
         source = "mlp" if seed is not None else "dc"
         center = seed if seed is not None else 2 / p.dcgain()
+        if initial_factor is not None:
+            source = "strategy"
+            center = initial_factor * np.sqrt(10) / p.dcgain()
         dims = {"P": 1, "PI": 2, "PD": 2, "PID": 3, "LEAD": 3, "LAG": 5, "LEAD_LAG": 5}
-        for point in proposals(dims[kind], budget, optimizer, trials):
+        for point in points(dims[kind], budget):
             kp = float(center * 10**(3 * point[0] - 2))
             record(_controller(kind, kp, rate, point), kp)
     best = min((c for c in trials if not c.metrics.issues), key=lambda c: c.score, default=None)
