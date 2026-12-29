@@ -1,3 +1,7 @@
+## Shared system representations · v0.8.0
+
+Encode model characteristics, complex frequency response or unit-step data into 128 values with explicit missing-data masks. Inspect coverage and warnings before using an embedding.
+
 # ControlMind v0.7.0
 
 Use one design interface for seven classical families plus full-state LQR and LQI. Compose reference feedforward, compare passing candidates and inspect tracking, control effort and disturbance response. Run a separate actuator-loop chirp on the selected design.

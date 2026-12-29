@@ -1,5 +1,18 @@
 # How to use ControlMind
 
+## Shared system representations · v0.8.0
+
+```python
+import control as ct
+import ctrlai
+
+plant = ct.tf([1], [1, 2, 1])
+features = ctrlai.encode(plant)
+print(features.views, features.coverage, features.embedding.shape)
+```
+
+Use view="structure", "response" or "hybrid" with models. For measurements pass frequency=(rad_per_s, complex_gain) or step=(seconds, unit_step_output), or both. Samples must be finite, ordered and in consistent units. Coverage is the fraction of populated input features. It is not confidence. The fixed grids cover 0.01–100 rad/s and 0.001–100 s. Interpolation between sparse samples can hide resonances. Training used stable zero-free plants of orders 1–4 with DC gains and pole magnitudes from 0.1 to 10. Treat other inputs as exploratory.
+
 ## Choose a controller and optimizer
 
 The examples use `plant`, `model` and `targets` from the [README](README.md#design-and-inspect-a-controller). The design search supports stable minimum-phase strictly proper continuous SISO plants of order 1–4 with positive DC gain.

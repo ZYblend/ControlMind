@@ -2,7 +2,20 @@
 
 Tune a controller for a continuous-time SISO plant and inspect the closed-loop results. The Python interface runs locally on a CPU. The package includes the weights needed for offline inference.
 
-## Architecture · v0.7.0
+## Architecture · v0.8.0
+
+Encode model characteristics, complex frequency response or unit-step data into 128 values with explicit missing-data masks. Inspect coverage and warnings before using an embedding.
+
+```mermaid
+flowchart TD
+    A["Model or response samples"] --> B["Align physical axes and mask missing values"]
+    B --> C["Shared encoder"]
+    C --> D["Embedding, coverage and warnings"]
+```
+
+[Examples and limits](HOW_TO_USE.md) · [Release history](CHANGELOG.md)
+
+## Controller design engine
 
 Choose the controller independently of the optimizer. The same evaluator checks every design. The recommendation API runs that process across families and compares the passing results.
 
@@ -31,7 +44,7 @@ The optimizer proposes parameters. The feedback loop determines stability margin
 Install with Python 3.10 or newer and Git in a virtual environment.
 
 ```sh
-python -m pip install --upgrade git+https://github.com/ZYblend/ControlMind.git@v0.7.0
+python -m pip install --upgrade git+https://github.com/ZYblend/ControlMind.git@v0.8.0
 ```
 
 ## Design and inspect a controller
