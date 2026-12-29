@@ -1,5 +1,17 @@
 # How to use ControlMind
 
+## Learned controller priorities · v0.9.0
+
+```python
+import control as ct
+import ctrlai
+plant = ct.tf([1], [1, 3, 2])
+for suggestion in ctrlai.prioritize(plant)[:3]:
+    print(suggestion.kind, suggestion.penalty, suggestion.gain_factor)
+```
+
+Lower predicted penalties indicate more promising frequency-response characteristics. Values can be negative and are neither probabilities nor proof of feasibility. Gain factors multiply the reciprocal plant DC gain. Predictions assume nominal classical feedback without a separate reference path. An empty tuple indicates abstention. Use `recommend` for broader simulation. State feedback still requires physical coordinates.
+
 ## Shared system representations · v0.8.0
 
 ```python

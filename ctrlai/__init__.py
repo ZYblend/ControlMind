@@ -34,3 +34,4 @@ def design(plant, requirements=Requirements(), *, controller=None, optimizer=Non
     return Result(run.status, run.best.metrics if run.best else None,
                   tuple(c.metrics for c in run.trials))
 from .representation import encode, Representation
+from .strategy import prioritize, Strategy

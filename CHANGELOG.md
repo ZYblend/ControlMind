@@ -1,3 +1,7 @@
+## Learned controller priorities · v0.9.0
+
+Use a shared embedding and requirements to shortlist classical families and starting gain factors. Predictions are screening scores. Always check proposed controllers with the design engine.
+
 ## Shared system representations · v0.8.0
 
 Encode model characteristics, complex frequency response or unit-step data into 128 values with explicit missing-data masks. Inspect coverage and warnings before using an embedding.
