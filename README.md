@@ -8,16 +8,26 @@ Call `ctrlai.recommend()` to rank P, PI, filtered PD, filtered PID, lead, lag an
 
 ```mermaid
 flowchart TD
-A["Plant, requirements and priorities"] --> B{"Design task"}
-    B -->|Compare families| C["recommend · equal budget per family"]
-    B -->|Choose one| D["tune · sample controller parameters"]
-    C --> D
-    B -->|P policies| E["design · grid, MLP, adaptive or RL"]
-    D --> F["Closed-loop checks and step simulation"]
-    E --> F
-    F --> G["Compare passing designs"]
-    G --> H["Family ranking or best candidate and trials"]
+    A["Plant and requirements"] --> B{"Engineering task"}
+    B --> C["recommend · compare families"]
+    B --> D["tune · choose one family"]
+    C -->|Equal budget per family| D
+    D --> E["Sample P, PI, PD, PID, lead, lag or lead-lag parameters"]
+    B --> F["design · dedicated P search"]
+    F --> G["Grid, MLP, bisection, sequential or RL"]
+    E --> H["Check closed-loop poles"]
+    G --> H
+    H -->|Stable| I["Loop response L = CG · crossover and phase margin"]
+    I --> J["Closed-loop step · overshoot and settling time"]
+    J --> K{"Passing candidates"}
+    K -->|tune or recommend| M["Weighted objectives and trade-offs"]
+    M --> N["Best per family or ranked families"]
+    K -->|design| O["Lowest steady-state step error"]
+    N -.-> P["Optional example · chirp estimate of loop gain"]
+    O -.-> P
 ```
+
+The frequency-domain check uses the loop transfer function directly. The [chirp example](HOW_TO_USE.md#check-loop-gain-with-a-chirp) estimates the same response from simulated signals. The step test measures overshoot and settling time. Steady-state error comes from the closed-loop DC gain.
 
 [Usage guide](HOW_TO_USE.md) · [Release notes](CHANGELOG.md)
 

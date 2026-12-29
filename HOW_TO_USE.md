@@ -99,3 +99,17 @@ In the README example, `sequential` starts near 0.679. The next gain of 0.752 ex
 | `no_verified_candidate` | Inspect `trials` and consider more evaluations. The search cannot establish infeasibility. |
 
 A passing candidate needs stable closed-loop poles, measurable crossover, adequate phase margin and acceptable overshoot. The harness uses the lowest signed phase margin across detected crossovers. An unresolved step response or missing crossover prevents acceptance. Check that `best` exists before using its gain.
+
+## Check loop gain with a chirp
+
+From the repository root on the main branch, run the [standalone example](examples/chirp_loop.py) with ControlMind v0.6.0 installed.
+
+```sh
+python -m examples.chirp_loop
+```
+
+The example injects a logarithmic chirp at the reference of a stable unity negative-feedback simulation. With tracking error E = R − Y, estimate loop gain as Y/E at each retained FFT frequency. Using Y/R instead would give the closed-loop response. The example uses a tapered sweep, waits for transients to decay and excludes bins with weak error excitation.
+
+To check another controller, call `sweep(plant * controller, low, high)` with band limits in rad/s. It returns angular frequency, the complex estimate and the analytical loop response. For a scalar P gain use `plant * gain`.
+
+This optional comparison checks numerical consistency on the same model. It cannot establish robustness or validate hardware. Design acceptance continues to use analytical margins and a separate step simulation.
