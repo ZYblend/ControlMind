@@ -1,19 +1,19 @@
 # ControlMind
 
-Choose a proportional gain for a continuous-time SISO plant and inspect the closed-loop results. The Python interface runs locally on a CPU. The package includes the weights needed for offline inference.
+Tune a controller for a continuous-time SISO plant and inspect the closed-loop results. The Python interface runs locally on a CPU. The package includes the weights needed for offline inference.
 
-## Architecture · v0.3.0
+## Architecture · v0.4.0
 
-Choose `policy="rl"` for experimental proportional gain tuning with a fixed Q-table. Each trial's measured phase margin and overshoot guide the next gain adjustment. Grid search remains the default.
+Use `ctrlai.tune()` to search PI and filtered PD parameters. Inspect the returned controller, trial history and sampled settling time. Existing proportional searches remain available through `ctrlai.design()`.
 
 ```mermaid
 flowchart TD
-A["Plant and limits"] --> B["Start at DC loop gain level 8 of 0–24"]
-    B --> C["Check stability, phase margin and step response"]
-    C --> D{"Another trial available?"}
-    D -->|Yes| E["Q-table chooses an untried gain step"]
-    E --> C
-    D -->|No| F["Return trials and best passing gain if available"]
+A["Plant and requirements"] --> B["Choose PI or filtered PD"]
+    B --> C["Set gain scale from P model or DC gain"]
+    C --> D["Sample gain and frequency pairs"]
+    D --> E["Check stability, phase margin and overshoot"]
+    E --> F["Rank passing designs by tracking error and settling time"]
+    F --> G["Return controller and trial history"]
 ```
 
 [Usage guide](HOW_TO_USE.md) · [Release notes](CHANGELOG.md)
@@ -23,7 +23,7 @@ A["Plant and limits"] --> B["Start at DC loop gain level 8 of 0–24"]
 Install with Python 3.10 or newer and Git in a virtual environment.
 
 ```sh
-python -m pip install --upgrade git+https://github.com/ZYblend/ControlMind.git@v0.3.0
+python -m pip install --upgrade git+https://github.com/ZYblend/ControlMind.git@v0.4.0
 ```
 
 Set a minimum phase margin of 50° and allow 10% overshoot. Ask ControlMind to evaluate up to five gains.
@@ -49,6 +49,6 @@ See [How to use](HOW_TO_USE.md) to evaluate an existing gain, compare policies a
 
 ## Scope
 
-ControlMind assumes unity negative feedback and positive proportional gain. It checks the nominal model with numerical calculations and sampled simulation. Sampling can miss peaks and slow modes. Validate independently before using any gain on hardware.
+ControlMind assumes unity negative feedback and positive controller gains. It checks the nominal model with numerical calculations and sampled simulation. Sampling can miss peaks and slow modes. Validate independently before using any gain on hardware.
 
 [Apache License 2.0](LICENSE)

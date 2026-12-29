@@ -1,3 +1,7 @@
+# ControlMind v0.4.0
+
+Use `ctrlai.tune()` to search PI and filtered PD parameters. Inspect the returned controller, trial history and sampled settling time. Existing proportional searches remain available through `ctrlai.design()`.
+
 # ControlMind v0.3.0
 
 Choose `policy="rl"` for experimental proportional gain tuning with a fixed Q-table. Each trial's measured phase margin and overshoot guide the next gain adjustment. Grid search remains the default.

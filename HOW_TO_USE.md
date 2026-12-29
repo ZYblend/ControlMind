@@ -2,6 +2,21 @@
 
 Start with the [installation and design example](README.md#how-to-use-controlmind). The following snippets reuse its plant and targets.
 
+## Tune PI and filtered PD
+
+```python
+for kind in ("PI", "PD"):
+    run = ctrlai.tune(plant, kind, targets, budget=12)
+    print(kind, run.seed_source)
+    if run.best is not None:
+        print(run.best.controller, run.best.metrics)
+        closed = ct.feedback(plant * run.best.controller)
+```
+
+Use the returned controller transfer function when closing the loop. The gain field alone contains only the proportional coefficient. PI adds an integrator and PD applies a first-order derivative filter. The search samples proportional gain and a frequency parameter using a deterministic Halton sequence. The starting scale comes from the P model or, outside its scope, twice the reciprocal plant DC gain.
+
+Each passing design gets a score of absolute unit-step error plus 0.05 times settling time in seconds times the smallest plant pole magnitude. Settling uses a sampled 2% band around the final value. Lower scores win. If no candidate passes, inspect `run.trials` before increasing the budget.
+
 ## Try reinforcement learning for P control
 
 ```python

@@ -8,3 +8,9 @@ for policy in ("grid", "mlp", "bisection", "sequential", "rl"):
     print(policy, result.status, result.best)
     for trial in result.trials:
         print(f"  K={trial.gain:.3f}", trial.issues or "passed")
+for kind in ("PI", "PD"):
+    run = ctrlai.tune(plant, kind, targets, budget=12)
+    print(kind, run.seed_source)
+    if run.best is not None:
+        print(run.best.controller, run.best.metrics)
+        closed = ct.feedback(plant * run.best.controller)

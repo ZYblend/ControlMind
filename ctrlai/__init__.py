@@ -40,3 +40,4 @@ def design(plant, requirements=Requirements(), *, policy="grid", budget=21):
         trials = tuple(assess(plant, k, requirements) for k in dict.fromkeys(map(float, gains)))
     best = min((a for a in trials if not a.issues), key=lambda a: a.step_error, default=None)
     return Result("accepted" if best else "no_verified_candidate", best, trials)
+from .tuning import tune, Candidate, Tuning

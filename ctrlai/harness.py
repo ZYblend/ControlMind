@@ -23,6 +23,7 @@ class Assessment:
     overshoot: float | None
     step_error: float | None
     issues: tuple[str, ...]
+    settling_s: float | None = None
 
 
 def validate(plant):
@@ -39,7 +40,10 @@ def assess(plant, gain, requirements=Requirements()):
     validate(plant)
     if not np.isfinite(gain) or gain <= 0:
         raise ValueError("Gain must be positive and finite")
-    loop = plant * float(gain)
+    return _check(plant * float(gain), gain, requirements)
+
+
+def _check(loop, gain, requirements):
     closed = ct.feedback(loop)
     if not np.all(closed.poles().real < -1e-9):
         return Assessment(gain, None, None, None, None, ("unstable_or_marginal",))
@@ -54,10 +58,12 @@ def assess(plant, gain, requirements=Requirements()):
     else:
         issues.append("no_measurable_crossover")
     final = float(closed.dcgain())
-    _, y = ct.step_response(closed, timepts_num=2000)
+    t, y = ct.step_response(closed, timepts_num=2000)
     if not np.all(np.isfinite(y)) or abs(y[-1] - final) > 0.02 * final:
         return Assessment(gain, phase, frequency, None, None, (*issues, "unresolved_step"))
     overshoot = max(0., float(np.max(y)) / final - 1)
     if overshoot > requirements.max_overshoot:
         issues.append("overshoot")
-    return Assessment(gain, phase, frequency, overshoot, abs(1 - final), tuple(issues))
+    outside = np.flatnonzero(abs(y - final) > .02 * final)
+    settling = float(t[outside[-1] + 1]) if outside.size else 0.0
+    return Assessment(gain, phase, frequency, overshoot, abs(1 - final), tuple(issues), settling)
