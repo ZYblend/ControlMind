@@ -2,6 +2,22 @@
 
 Start with the [installation and design example](README.md#how-to-use-controlmind). The following snippets reuse its plant and targets.
 
+## Compare controller families
+
+```python
+choice = ctrlai.recommend(plant, targets, budget_per_kind=12)
+for candidate in choice.ranked:
+    print(candidate.kind, candidate.score, candidate.metrics)
+if choice.best is not None:
+    print(choice.best.controller)
+```
+
+The default comparison evaluates P, PI, PD, PID, LEAD, LAG and LEAD_LAG with the same number of trials per family. Twelve trials each means 84 checks. To narrow the comparison, pass `kinds=("PI", "PID")`. Set `objectives` as in the PID example below. Use `choice.runs["PI"].trials` to inspect all PI attempts, including failures. The ranking contains one passing design per successful family. If no design passes, `choice.best` is `None`.
+
+Choose a family yourself with `ctrlai.tune(plant, "LEAD_LAG", targets)`. LEAD puts a zero below its pole and LAG reverses that order. LEAD_LAG cascades both stages. The reported gain is the scale factor. Use the complete transfer function for feedback. The P option here uses the same sampled search and weighted score as the other families. Use `ctrlai.design` for the dedicated P policies.
+
+The recommendation compares simulated candidates under your weights. Unmodeled delays, saturation, noise spectra and implementation complexity can change the preferred design.
+
 ## Balance PID objectives
 
 ```python
@@ -61,14 +77,14 @@ for policy in ("grid", "mlp", "bisection", "sequential"):
         print(trial.gain, trial.issues or "passed")
 ```
 
-All four policies require a stable, minimum-phase, strictly proper continuous SISO transfer function of order 1–4 with positive DC gain. The budget limits the number of gains evaluated.
+The dedicated P policies require a stable, minimum-phase, strictly proper continuous SISO transfer function of order 1–4 with positive DC gain. The budget limits the number of gains evaluated.
 
 - **grid** is the default. It samples DC loop gains geometrically from 1.01 to 100.
 - **mlp** uses the included model to suggest a gain and checks nearby values within the same bounds.
 - **bisection** starts from the same prediction and tests the geometric midpoint of the remaining gain range after each check.
 - **sequential** starts from that prediction and uses a second model to adjust the gain based on the latest measurements and failed checks.
 
-The last three policies share the same input limits. Use real poles with a fastest-to-slowest rate ratio up to 100, no zeros, a phase target of 35–75° and an overshoot limit of 0.05–0.30.
+The model-based P policies share the same input limits. Use real poles with a fastest-to-slowest rate ratio up to 100, no zeros, a phase target of 35–75° and an overshoot limit of 0.05–0.30.
 
 Both adaptive policies narrow the range after each trial. If the last trial arrives without a passing gain, they check the lower bound. They can stop early when the range becomes narrow.
 

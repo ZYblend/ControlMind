@@ -2,19 +2,21 @@
 
 Tune a controller for a continuous-time SISO plant and inspect the closed-loop results. The Python interface runs locally on a CPU. The package includes the weights needed for offline inference.
 
-## Architecture · v0.5.0
+## Architecture · v0.6.0
 
-Tune filtered PID controllers and set your priorities with `ctrlai.Objectives`. Compare passing designs on tracking error, settling time, overshoot and high-frequency noise gain using `run.pareto`.
+Call `ctrlai.recommend()` to rank P, PI, filtered PD, filtered PID, lead, lag and lead-lag controllers under common constraints. Choose a family directly with `ctrlai.tune()` or use `ctrlai.design()` for the specialized P policies.
 
 ```mermaid
 flowchart TD
-A["Plant, controller family and targets"] --> B["Sample gains and frequencies"]
-    B --> C["Check stability, phase margin and overshoot"]
-    C --> D["Passing designs"]
-    D --> E["Weighted score with user priorities"]
-    D --> F["Non-dominated trade-offs"]
-    E --> G["Best controller and all trials"]
-    F --> G
+A["Plant, requirements and priorities"] --> B{"Design task"}
+    B -->|Compare families| C["recommend · equal budget per family"]
+    B -->|Choose one| D["tune · sample controller parameters"]
+    C --> D
+    B -->|P policies| E["design · grid, MLP, adaptive or RL"]
+    D --> F["Closed-loop checks and step simulation"]
+    E --> F
+    F --> G["Compare passing designs"]
+    G --> H["Family ranking or best candidate and trials"]
 ```
 
 [Usage guide](HOW_TO_USE.md) · [Release notes](CHANGELOG.md)
@@ -24,8 +26,26 @@ A["Plant, controller family and targets"] --> B["Sample gains and frequencies"]
 Install with Python 3.10 or newer and Git in a virtual environment.
 
 ```sh
-python -m pip install --upgrade git+https://github.com/ZYblend/ControlMind.git@v0.5.0
+python -m pip install --upgrade git+https://github.com/ZYblend/ControlMind.git@v0.6.0
 ```
+
+## Compare controller families
+
+```python
+import control as ct
+import ctrlai
+
+plant = ct.tf([10], [1, 7, 10, 2])
+result = ctrlai.recommend(plant, budget_per_kind=12)
+for design in result.ranked:
+    print(design.kind, design.score)
+if result.best is not None:
+    print(result.best.controller)
+```
+
+The default limits are 50° minimum phase margin and 10% maximum overshoot. Each family gets 12 trials in this example. Lower scores are better. Only passing families appear in the ranking.
+
+## Tune proportional gain
 
 Set a minimum phase margin of 50° and allow 10% overshoot. Ask ControlMind to evaluate up to five gains.
 

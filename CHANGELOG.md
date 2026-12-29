@@ -1,3 +1,7 @@
+# ControlMind v0.6.0
+
+Call `ctrlai.recommend()` to rank P, PI, filtered PD, filtered PID, lead, lag and lead-lag controllers under common constraints. Choose a family directly with `ctrlai.tune()` or use `ctrlai.design()` for the specialized P policies.
+
 # ControlMind v0.5.0
 
 Tune filtered PID controllers and set your priorities with `ctrlai.Objectives`. Compare passing designs on tracking error, settling time, overshoot and high-frequency noise gain using `run.pareto`.

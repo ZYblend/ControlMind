@@ -47,9 +47,24 @@ class Tuning:
                      if not np.any(np.all(costs <= row, axis=1) & np.any(costs < row, axis=1)))
 
 
+FAMILIES = ("P", "PI", "PD", "PID", "LEAD", "LAG", "LEAD_LAG")
+
+
 def _controller(kind, kp, rate, point):
     s = ct.tf("s")
     zero = rate * 10**(2 * point[1] - 1)
+    if kind == "P":
+        return ct.tf([kp], [1])
+    if kind in ("LEAD", "LAG", "LEAD_LAG"):
+        ratio = 2 * 10**point[2]
+        lead = (1 + s / zero) / (1 + s / (zero * ratio))
+        low = zero / (2 * 10**point[3])
+        lag = (1 + s / low) / (1 + s / (low / (2 * 10**point[4])))
+        if kind == "LEAD":
+            return kp * lead
+        if kind == "LAG":
+            return kp * lag
+        return kp * lead * lag
     if kind == "PI":
         return kp * (1 + zero / s)
     if kind == "PID":
@@ -59,17 +74,17 @@ def _controller(kind, kp, rate, point):
 
 
 def tune(plant, kind, requirements=Requirements(), *, budget=24, objectives=Objectives()):
-    """Evaluate PI, filtered PD or filtered PID. Only passing trials can be selected."""
+    """Evaluate one controller family. Only passing trials can be selected."""
     validate(plant)
-    if kind not in ("PI", "PD", "PID"):
-        raise ValueError("Expected PI, PD or PID")
+    if kind not in FAMILIES:
+        raise ValueError(f"Choose one of {FAMILIES}")
     if type(budget) is not int or budget < 1:
         raise ValueError("Expected a positive integer budget")
     seed = propose(plant, requirements)
     source = "mlp" if seed is not None else "dc"
     center = seed if seed is not None else 2 / plant.dcgain()
     rate = min(abs(plant.poles()))
-    points = qmc.Halton(3, scramble=False).random(budget)
+    points = qmc.Halton(5, scramble=False).random(budget)
     points[0] = .5
     trials = []
     for point in points:
@@ -85,3 +100,25 @@ def tune(plant, kind, requirements=Requirements(), *, budget=24, objectives=Obje
         trials.append(Candidate(kind, controller, m, float(score), noise))
     best = min((c for c in trials if not c.metrics.issues), key=lambda c: c.score, default=None)
     return Tuning(best, tuple(trials), source)
+
+
+@dataclass(frozen=True)
+class Recommendation:
+    runs: dict[str, Tuning]
+    ranked: tuple[Candidate, ...]
+
+    @property
+    def best(self):
+        return self.ranked[0] if self.ranked else None
+
+
+def recommend(plant, requirements=Requirements(), *, kinds=FAMILIES,
+              budget_per_kind=24, objectives=Objectives()):
+    """Rank each family's best passing candidate, preserving caller order on ties."""
+    kinds = tuple(kinds)
+    if not kinds or len(set(kinds)) != len(kinds) or any(k not in FAMILIES for k in kinds):
+        raise ValueError(f"Provide a nonempty selection of distinct families from {FAMILIES}")
+    runs = {k: tune(plant, k, requirements, budget=budget_per_kind, objectives=objectives)
+            for k in kinds}
+    ranked = sorted((r.best for r in runs.values() if r.best is not None), key=lambda c: c.score)
+    return Recommendation(runs, tuple(ranked))

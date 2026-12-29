@@ -19,3 +19,8 @@ pid = ctrlai.tune(plant, "PID", targets, objectives=weights, budget=24)
 print(len(pid.pareto), "non-dominated candidates")
 if pid.best:
     print(pid.best.controller, pid.best.score)
+choice = ctrlai.recommend(plant, targets, budget_per_kind=12)
+for candidate in choice.ranked:
+    print(candidate.kind, candidate.score, candidate.metrics)
+if choice.best is not None:
+    print(choice.best.controller)
