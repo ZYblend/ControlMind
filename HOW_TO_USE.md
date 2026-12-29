@@ -2,6 +2,15 @@
 
 Start with the [installation and design example](README.md#how-to-use-controlmind). The following snippets reuse its plant and targets.
 
+## Try reinforcement learning for P control
+
+```python
+rl = ctrlai.design(plant, targets, policy="rl", budget=5)
+print(rl.status, rl.best)
+```
+
+This offline policy tries distinct gains on a 25-level grid within the same bounds and plant scope as the MLP. It may stop early if it runs out of moves or reaches a passing maximum gain. Compare the result with sequential search before choosing a gain. The policy never updates itself on your system.
+
 ## Check an existing gain
 
 ```python

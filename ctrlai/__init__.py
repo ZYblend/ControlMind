@@ -5,6 +5,7 @@ import numpy as np
 from .harness import Assessment, Requirements, assess, validate
 from .policy import propose
 from .sequential import search
+from .rl import search_rl
 
 
 @dataclass(frozen=True)
@@ -19,8 +20,9 @@ def design(plant, requirements=Requirements(), *, policy="grid", budget=21):
     validate(plant)
     if not isinstance(budget, int) or budget < 1:
         raise ValueError("Expected a positive integer budget")
-    if policy in ("sequential", "bisection"):
-        trials = search(plant, requirements, budget, learned=policy == "sequential")
+    if policy in ("sequential", "bisection", "rl"):
+        trials = (search_rl(plant, requirements, budget) if policy == "rl"
+                  else search(plant, requirements, budget, learned=policy == "sequential"))
         if trials is None:
             return Result("outside_training_scope", None, ())
     else:

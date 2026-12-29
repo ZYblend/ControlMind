@@ -1,3 +1,7 @@
+# ControlMind v0.3.0
+
+Choose `policy="rl"` for experimental proportional gain tuning with a fixed Q-table. Each trial's measured phase margin and overshoot guide the next gain adjustment. Grid search remains the default.
+
 # ControlMind v0.2.0
 
 - Choose `policy="sequential"` to adjust proportional gain using feedback from each trial.

@@ -2,34 +2,28 @@
 
 Choose a proportional gain for a continuous-time SISO plant and inspect the closed-loop results. The Python interface runs locally on a CPU. The package includes the weights needed for offline inference.
 
-## Architecture · v0.2.0
+## Architecture · v0.3.0
 
-With `policy="sequential"`, ControlMind uses the results of each closed-loop simulation to choose the next gain. The diagram follows one design run.
+Choose `policy="rl"` for experimental proportional gain tuning with a fixed Q-table. Each trial's measured phase margin and overshoot guide the next gain adjustment. Grid search remains the default.
 
 ```mermaid
 flowchart TD
-    A["Plant, requirements and trial budget"] --> B{"Within model scope?"}
-    B -->|No| C["Return outside_training_scope"]
-    B -->|Yes| D["Initial model proposes a gain"]
-    D --> E["Check closed-loop stability, phase margin<br/>and step-response overshoot"]
-    E --> F["Record the trial and narrow the gain range"]
-    F --> G{"Budget left and range wide enough?"}
-    G -->|Yes| H["Use feedback to predict a gain adjustment"]
-    H --> I["Keep the next gain within the search bounds"]
-    I --> E
-    G -->|No| J["Return all trials and the passing gain<br/>with the lowest steady-state error, if any"]
+A["Plant and limits"] --> B["Start at DC loop gain level 8 of 0–24"]
+    B --> C["Check stability, phase margin and step response"]
+    C --> D{"Another trial available?"}
+    D -->|Yes| E["Q-table chooses an untried gain step"]
+    E --> C
+    D -->|No| F["Return trials and best passing gain if available"]
 ```
 
-If no gain has passed and only one trial remains, the search tries the lower bound. If none passes, `result.best` is `None`. Use `ctrlai.assess()` to run the same checks on a single gain.
-
-The default remains `grid`. [Compare all four policies](HOW_TO_USE.md#compare-search-policies) or read the [v0.2.0 release notes](CHANGELOG.md).
+[Usage guide](HOW_TO_USE.md) · [Release notes](CHANGELOG.md)
 
 ## How to use ControlMind
 
 Install with Python 3.10 or newer and Git in a virtual environment.
 
 ```sh
-python -m pip install --upgrade git+https://github.com/ZYblend/ControlMind.git@v0.2.0
+python -m pip install --upgrade git+https://github.com/ZYblend/ControlMind.git@v0.3.0
 ```
 
 Set a minimum phase margin of 50° and allow 10% overshoot. Ask ControlMind to evaluate up to five gains.
