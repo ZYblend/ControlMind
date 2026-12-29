@@ -1,3 +1,7 @@
+## Experimental data analysis · v1.1.0
+
+Estimate frequency response from uniformly sampled input and output signals without a plant model. Select the signal path explicitly. Inspect excitation and coherence flags before interpreting results.
+
 ## Budgeted controller design · v1.0.0
 
 Set a total simulation budget. ControlMind prioritizes families, checks candidate designs, and allocates remaining trials to promising families. Inspect the decision history and all rejected trials.

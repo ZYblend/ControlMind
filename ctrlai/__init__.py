@@ -36,3 +36,4 @@ def design(plant, requirements=Requirements(), *, controller=None, optimizer=Non
 from .representation import encode, Representation
 from .strategy import prioritize, Strategy
 from .autonomy import automatic, Plan
+from .measurements import analyze, Spectrum

@@ -1,5 +1,18 @@
 # How to use ControlMind
 
+## Experimental data analysis · v1.1.0
+
+```python
+import numpy as np
+import ctrlai
+x = np.random.default_rng(42).normal(size=4096)
+data = ctrlai.analyze(x, .8*x, 100, excitation="broadband", path="plant")
+omega, gain = data.reliable_pairs
+print(len(omega), data.warnings)
+```
+
+Sampling frequency is in Hz. Optional band and returned omega use rad/s. For plant measurements supply actual plant input and output. For tracking use reference and output. The loop option assumes classical unity negative feedback without reference feedforward or additional paths. Closed-loop noise may bias estimates. Chirp mode requires a complete tapered sweep and decay tail. Its mask checks spectral excitation only. Broadband mode uses Welch averaging and a coherence threshold of 0.8. Never infer stability from a finite record. Pass a well-covered plant response to encode(frequency=data.reliable_pairs) only after checking for gaps.
+
 ## Budgeted controller design · v1.0.0
 
 ```python
