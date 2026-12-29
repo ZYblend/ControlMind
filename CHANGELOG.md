@@ -1,3 +1,7 @@
+## Tracking diagnostics · v1.2.0
+
+Inspect evidence for tracking peaks, narrowband error, offsets, limited excitation and actuator limits. Each finding includes alternative explanations and a follow-up check.
+
 ## Experimental data analysis · v1.1.0
 
 Estimate frequency response from uniformly sampled input and output signals without a plant model. Select the signal path explicitly. Inspect excitation and coherence flags before interpreting results.

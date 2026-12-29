@@ -1,5 +1,18 @@
 # How to use ControlMind
 
+## Tracking diagnostics · v1.2.0
+
+```python
+import numpy as np
+import ctrlai
+r = np.random.default_rng(42).normal(size=4096)
+report = ctrlai.diagnose(r, r + .2, 100)
+for finding in report.findings:
+    print(finding.code, finding.evidence, finding.check)
+```
+
+Use synchronous, equally spaced reference and output in the same units. Optional effort and actuator_limit must be supplied together. This deterministic screen flags tracking peaks with at least 3 dB local prominence, error tones with more than 15% of AC power in one bin, mean offsets over half the RMS error, and samples reaching 99% of a symmetric actuator limit. These heuristics can miss faults and cannot distinguish causes without more evidence. No flagged pattern is not a safety assessment.
+
 ## Experimental data analysis · v1.1.0
 
 ```python

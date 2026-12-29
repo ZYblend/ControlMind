@@ -2,16 +2,15 @@
 
 Tune a controller for a continuous-time SISO plant and inspect the closed-loop results. The Python interface runs locally on a CPU. The package includes the weights needed for offline inference.
 
-## Architecture · v1.1.0
+## Architecture · v1.2.0
 
-Estimate frequency response from uniformly sampled input and output signals without a plant model. Select the signal path explicitly. Inspect excitation and coherence flags before interpreting results.
+Inspect evidence for tracking peaks, narrowband error, offsets, limited excitation and actuator limits. Each finding includes alternative explanations and a follow-up check.
 
 ```mermaid
 flowchart TD
-    A["Measured records"] --> B["Select tracking, plant or loop path"]
-    B --> C["Chirp FFT or broadband cross spectra"]
-    C --> D["Excitation and coherence masks"]
-    D --> E["Complex frequency response and warnings"]
+    A["Reference, output and optional actuator record"] --> B["Response estimate and error spectrum"]
+    B --> C["Quality checks and pattern detection"]
+    C --> D["Evidence, possible causes and next checks"]
 ```
 
 [Examples and limits](HOW_TO_USE.md) · [Release history](CHANGELOG.md)
@@ -45,7 +44,7 @@ The optimizer proposes parameters. The feedback loop determines stability margin
 Install with Python 3.10 or newer and Git in a virtual environment.
 
 ```sh
-python -m pip install --upgrade git+https://github.com/ZYblend/ControlMind.git@v1.1.0
+python -m pip install --upgrade git+https://github.com/ZYblend/ControlMind.git@v1.2.0
 ```
 
 ## Design and inspect a controller
